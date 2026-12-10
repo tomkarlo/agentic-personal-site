@@ -13,7 +13,7 @@ describe("poppy.json", () => {
   const doc = poppyDocument();
 
   it("meets the required fields of spec 3.1", () => {
-    expect(doc.protocol_version).toBe("0.4");
+    expect(doc.protocol_version).toBe("1.0");
     expect(doc.organization.name).toBeTruthy();
     // MUST be the host that serves the document.
     expect(doc.organization.domain).toBe(new URL(SITE_URL).host);
@@ -87,6 +87,6 @@ describe("switching the protocol off", () => {
   });
 
   it("is on by default", () => {
-    expect(poppyDocument().protocol_version).toBe("0.4");
+    expect(poppyDocument().protocol_version).toBe("1.0");
   });
 });

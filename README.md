@@ -19,7 +19,7 @@ Next.js 16 (App Router, TypeScript, Tailwind 4) on Vercel, with Claude as the mo
   guard, a request size cap, a per-conversation message limit and a kill switch.
 - **Search and AI visibility**: `ProfilePage` structured data, a sitemap, `/llms.txt`, and generated
   preview cards and icons.
-- **[Personal Agent Protocol](https://personalagentprotocol.org)** (draft 0.4): lets people's own AI
+- **[Personal Agent Protocol](https://personalagentprotocol.org)** (version 1.0): lets people's own AI
   agents discover the site and read your profile. On by default.
 
 ## Make it yours
@@ -125,8 +125,8 @@ test/                      vitest
 
 Agents can read your profile and use the chat on the website like any visitor. There is no sign-in and no
 write operation. `/.well-known/oauth-protected-resource` returns 404 on purpose, which the spec reads as
-"no sign-in". The protocol is a draft and may change incompatibly; `src/lib/poppy.ts` is the only file
-to update. Set `PERSONAL_AGENT_PROTOCOL=off` and redeploy to remove it.
+"no sign-in". Later 1.x versions are designed not to break 1.0; `src/lib/poppy.ts` is the only file to
+update. Set `PERSONAL_AGENT_PROTOCOL=off` and redeploy to remove it.
 
 ## Licence
 

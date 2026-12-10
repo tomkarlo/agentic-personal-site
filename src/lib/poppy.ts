@@ -1,8 +1,8 @@
 import { LAST_UPDATED, PHOTO, SITE_URL, education, links, patents, boards, patentsNote, person, roles, speaking } from "../content/profile";
 
 /**
- * Personal Agent Protocol ("Poppy"), draft 0.4, in read-only form.
- * Spec: https://personalagentprotocol.org/docs/0.4/spec
+ * Personal Agent Protocol ("Poppy") version 1.0, in read-only form.
+ * Spec: https://personalagentprotocol.org/docs/1.0/spec
  *
  * What this site offers a personal agent:
  *   - discovery at /.well-known/poppy.json (spec section 3)
@@ -19,7 +19,7 @@ import { LAST_UPDATED, PHOTO, SITE_URL, education, links, patents, boards, paten
  * ignored (5.3).
  */
 
-export const POPPY_VERSION = "0.4";
+export const POPPY_VERSION = "1.0";
 
 /**
  * On by default. Set PERSONAL_AGENT_PROTOCOL=off and redeploy to remove every
