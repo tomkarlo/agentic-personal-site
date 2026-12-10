@@ -37,7 +37,8 @@ export function contactConfigured(): boolean {
   return missingContactVars().length === 0;
 }
 
-export function buildEmail(input: ContactInput) {
+/** `via` names the personal agent that relayed the request, when one did. */
+export function buildEmail(input: ContactInput, via?: string) {
   return {
     from: process.env.CONTACT_FROM_EMAIL as string,
     to: [process.env.CONTACT_TO_EMAIL as string],
@@ -50,12 +51,13 @@ export function buildEmail(input: ContactInput) {
       "",
       input.message,
       "",
+      ...(via ? [`Relayed by a personal agent: ${via}`] : []),
       `Sent by the assistant on ${HOST}. The text above is unverified visitor input.`,
     ].join("\n"),
   };
 }
 
-export async function sendContact(input: ContactInput): Promise<boolean> {
+export async function sendContact(input: ContactInput, via?: string): Promise<boolean> {
   if (!contactConfigured()) return false;
   try {
     const res = await fetch("https://api.resend.com/emails", {
@@ -64,7 +66,7 @@ export async function sendContact(input: ContactInput): Promise<boolean> {
         Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify(buildEmail(input)),
+      body: JSON.stringify(buildEmail(input, via)),
       cache: "no-store",
     });
     if (!res.ok) console.error("contact email failed:", res.status);

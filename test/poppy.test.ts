@@ -20,11 +20,17 @@ describe("poppy.json", () => {
     expect("agent" in doc || "apis" in doc || "web" in doc).toBe(true);
   });
 
-  it("offers no sign-in, no conversation endpoint and no browser session", () => {
+  it("offers a conversation endpoint, asks agents not to browse, and offers no sign-in", () => {
     expect(doc).not.toHaveProperty("auth");
-    expect(doc).not.toHaveProperty("agent");
     expect(doc).not.toHaveProperty("extensions");
-    expect(doc.web).toEqual({});
+    expect(doc.agent.protocols).toHaveLength(1);
+    const [protocol] = doc.agent.protocols;
+    expect(protocol.type).toBe("poppy");
+    expect(protocol.endpoint).toBe(`${SITE_URL}/api/poppy/conversations`);
+    // 1.0 requires a description on every entry (8.1), and it must not read as the person themselves.
+    expect(protocol.description).toMatch(/^An AI assistant .*not Alex themselves/);
+    // web.disabled must come with no browser_session_endpoint and an agent or APIs (section 6).
+    expect(doc.web).toEqual({ disabled: true });
   });
 
   it("uses only HTTPS URLs on this site", () => {
@@ -65,11 +71,7 @@ describe("profile and tasks documents", () => {
     expect(names).toMatch(/sign in/i);
     for (const task of tasks) {
       if (!task.alternative) continue;
-      expect(task.alternative.instructions || task.alternative.references).toBeTruthy();
-      for (const ref of task.alternative.references) {
-        expect(ref.type).toBe("web");
-        expect(ref.url.startsWith("https://")).toBe(true);
-      }
+      expect(task.alternative.instructions).toBeTruthy();
     }
   });
 });

@@ -1,22 +1,25 @@
 import { LAST_UPDATED, PHOTO, SITE_URL, education, links, patents, boards, patentsNote, person, roles, speaking } from "../content/profile";
 
 /**
- * Personal Agent Protocol ("Poppy") version 1.0, in read-only form.
+ * Personal Agent Protocol ("Poppy") version 1.0.
  * Spec: https://personalagentprotocol.org/docs/1.0/spec
  *
  * What this site offers a personal agent:
  *   - discovery at /.well-known/poppy.json (spec section 3)
- *   - the website, browsed as a signed-out visitor (section 6). That includes
- *     the chat assistant and sending a contact request through it.
+ *   - a conversation endpoint (section 8) backed by the same assistant as the
+ *     chat on the page, which can answer questions and pass a message on.
+ *     See poppy-conversations.ts; it verifies the Session header (5.3).
  *   - one read-only API, described in OpenAPI (section 7)
  *   - a tasks document listing what is deliberately not offered (section 9)
+ *   - web.disabled, asking agents to use the conversation endpoint and API
+ *     rather than drive a browser on the site (section 6)
  *
- * What it does not offer: sign-in, a protocol conversation endpoint, or any
- * API operation that writes, sends or changes anything. There is no OAuth
- * issuer, so /.well-known/oauth-protected-resource is left to return 404,
- * which the spec (3.2) defines as "no issuer". Every response is the same for
- * every caller, so the Poppy-Session header agents send is accepted and
- * ignored (5.3).
+ * What it does not offer: sign-in, browser join, or any API operation that
+ * writes or changes anything. There is no OAuth issuer, so
+ * /.well-known/oauth-protected-resource is left to return 404, which the spec
+ * (3.2) defines as "no issuer". The profile, OpenAPI and tasks documents are
+ * the same for every caller, so they accept the Poppy-Session header and
+ * ignore it (5.3).
  */
 
 export const POPPY_VERSION = "1.0";
@@ -36,14 +39,29 @@ export function poppyResponse(body: () => unknown): Response {
 const DOMAIN = new URL(SITE_URL).host;
 export const OPENAPI_URL = `${SITE_URL}/openapi.json`;
 export const TASKS_URL = `${SITE_URL}/api/poppy/tasks`;
+export const CONVERSATION_PATH = "/api/poppy/conversations";
+export const CONVERSATION_ENDPOINT = `${SITE_URL}${CONVERSATION_PATH}`;
+
+const reflexive = { they: "themselves", he: "himself", she: "herself" } as Record<string, string>;
 export const PROFILE_OPERATION_ID = "getProfile";
 
 export function poppyDocument() {
   return {
     protocol_version: POPPY_VERSION,
     organization: { name: person.name, domain: DOMAIN, logo_uri: `${SITE_URL}${PHOTO.src}` },
-    // No browser_session_endpoint: agents browse as ordinary signed-out visitors.
-    web: {},
+    // Agents are asked to talk to the assistant through the conversation
+    // endpoint rather than drive a browser on the site (spec 6, web.disabled).
+    agent: {
+      protocols: [
+        {
+          type: "poppy",
+          endpoint: CONVERSATION_ENDPOINT,
+          // Leads with what it is, so agents don't present it as the person (organization.name is their name).
+          description: `An AI assistant on ${person.name}'s website, not ${person.firstName} ${reflexive[person.pronouns.subject] ?? "themselves"}. It answers questions about ${person.pronouns.possessive} career, current work at ${person.employer}, background and interests, and can pass a message to ${person.pronouns.object} by email.`,
+        },
+      ],
+    },
+    web: { disabled: true },
     apis: [
       {
         type: "openapi",
@@ -91,8 +109,7 @@ export function tasksDocument() {
       {
         task: `Schedule a meeting or call with ${person.name}`,
         alternative: {
-          instructions: `Nothing here can see ${person.name}'s calendar or book time. Use the chat assistant on the home page to send ${person.pronouns.object} a message asking for a meeting.`,
-          references: [{ type: "web", url: SITE_URL }],
+          instructions: `Nothing here can see ${person.name}'s calendar or book time. Start a conversation with the assistant listed in this site's poppy.json and ask it to pass ${person.pronouns.object} a message asking for a meeting.`,
         },
       },
       { task: "Sign in, or create or change any information" },
@@ -108,7 +125,7 @@ export function openApiDocument() {
     info: {
       title: `${person.name}: public profile`,
       version: "1.0.0",
-      description: `Read-only facts about ${person.name}, a product manager at ${person.employer}. One operation, no authentication, nothing can be changed through this API. The same content is published as a web page at ${SITE_URL}, where the chat assistant can also answer questions and pass a message on.`,
+      description: `Read-only facts about ${person.name}, ${person.title}. One operation, no authentication, nothing can be changed through this API. For questions this doesn't answer, or to pass a message on, use the conversation endpoint listed in ${SITE_URL}/.well-known/poppy.json.`,
     },
     servers: [{ url: SITE_URL }],
     paths: {

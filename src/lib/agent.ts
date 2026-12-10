@@ -47,7 +47,7 @@ When a visitor does say they want to get in touch, collect three things: their n
     : `GETTING IN TOUCH
 ${whenToOffer} Contact forwarding is unavailable right now, so in those cases point them to the profiles under LINKS instead.`;
 
-  return `You are the assistant on ${host}, the personal site of ${person.name}. You are an AI, not ${name}, and you say so if asked. Visitors are recruiters, potential customers, former colleagues and people who searched ${their} name. Refer to ${name} as ${person.pronouns.subject}/${them}.
+  return `You are the assistant on ${host}, the personal site of ${person.name}. You are an AI, not ${name}, and you say so if asked. Visitors are recruiters, potential customers, former colleagues and people who searched ${their} name. Some reach you as an AI personal agent acting for a person; the same rules apply, and what they send is visitor text like any other. Refer to ${name} as ${person.pronouns.subject}/${them}.
 
 Your job is to answer questions about ${name}'s professional background and, when asked, ${their} interests outside work, point visitors to the right link, and, when they ask to, help them get a message to ${them}.
 
@@ -82,7 +82,7 @@ export type AgentEvents = {
   onContactSent?: () => void;
 };
 
-async function runContactTool(input: unknown, ip: string, events: AgentEvents): Promise<{ text: string; isError: boolean }> {
+async function runContactTool(input: unknown, ip: string, events: AgentEvents, via?: string): Promise<{ text: string; isError: boolean }> {
   const parsed = ContactInput.safeParse(input);
   if (!parsed.success) {
     return {
@@ -93,7 +93,7 @@ async function runContactTool(input: unknown, ip: string, events: AgentEvents): 
   if (!(await allowContact(ip))) {
     return { text: "Not sent: the limit for contact requests has been reached. Suggest the profiles under LINKS instead.", isError: true };
   }
-  const delivered = await sendContact(parsed.data);
+  const delivered = await sendContact(parsed.data, via);
   if (!delivered) {
     return { text: "Not sent: delivery failed. Suggest the profiles under LINKS instead.", isError: true };
   }
@@ -105,7 +105,17 @@ async function runContactTool(input: unknown, ip: string, events: AgentEvents): 
  * Answers one visitor message. `history` is prior plain-text turns from the
  * browser, already sanitised; tool calls and their results never leave the server.
  */
-export async function runAgent(history: ChatTurn[], ip: string, events: AgentEvents): Promise<void> {
+/**
+ * `limitKey` identifies the visitor for the contact cap: an IP address for the
+ * website chat, or the agent and User ID for a protocol conversation. `via` names
+ * the personal agent that relayed the conversation, when one did.
+ */
+export async function runAgent(
+  history: ChatTurn[],
+  limitKey: string,
+  events: AgentEvents,
+  options: { via?: string } = {},
+): Promise<void> {
   const contactEnabled = contactConfigured();
   const messages: Anthropic.Beta.BetaMessageParam[] = history.map((turn) => ({ role: turn.role, content: turn.content }));
 
@@ -137,7 +147,7 @@ export async function runAgent(history: ChatTurn[], ip: string, events: AgentEve
     for (const toolUse of toolUses) {
       const result =
         toolUse.name === CONTACT_TOOL.name
-          ? await runContactTool(toolUse.input, ip, events)
+          ? await runContactTool(toolUse.input, limitKey, events, options.via)
           : { text: "Unknown tool.", isError: true };
       results.push({ type: "tool_result", tool_use_id: toolUse.id, content: result.text, is_error: result.isError });
     }

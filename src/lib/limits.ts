@@ -28,6 +28,7 @@ export const LIMITS = {
   dailyMessageCap: num(process.env.DAILY_MESSAGE_CAP, 150),
   contactPerIpPerDay: num(process.env.CONTACT_PER_IP_PER_DAY, 2),
   dailyContactCap: num(process.env.DAILY_CONTACT_CAP, 25),
+  protocolPerIpPerMinute: num(process.env.PROTOCOL_PER_IP_PER_MINUTE, 60),
 };
 
 const memory = new Map<string, { count: number; expires: number }>();
@@ -125,6 +126,21 @@ export async function checkChat(ip: string): Promise<Blocked | null> {
     if (total > LIMITS.dailyMessageCap) {
       return { status: 429, message: "The assistant has hit its daily limit. Try again tomorrow." };
     }
+  } catch {
+    return UNAVAILABLE;
+  }
+  return null;
+}
+
+/**
+ * Caps every Personal Agent Protocol request from one IP address, checked before
+ * the Session header is verified, since verifying means fetching the agent's
+ * documents. Null when allowed. Fails closed like the others.
+ */
+export async function checkProtocolRequest(ip: string): Promise<Blocked | null> {
+  try {
+    const minute = await bump(`site:pa-ip:${ip}:${Math.floor(Date.now() / 60000)}`, 120);
+    if (minute > LIMITS.protocolPerIpPerMinute) return { status: 429, message: "Too many requests." };
   } catch {
     return UNAVAILABLE;
   }

@@ -46,6 +46,10 @@ describe("sendContact", () => {
     expect(email.reply_to).toBe("ada@example.com");
     expect(email).not.toHaveProperty("html");
     expect(email.text).not.toContain("IP:");
+    expect(email.text).not.toContain("personal agent");
+    expect(buildEmail(valid, "https://agent.example/agent.json").text).toContain(
+      "Relayed by a personal agent: https://agent.example/agent.json",
+    );
 
     const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 200 });
     vi.stubGlobal("fetch", fetchMock);
